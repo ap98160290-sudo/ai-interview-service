@@ -1,0 +1,2527 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Interview</title>
+
+<link rel="icon" type="image/png" href="image.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #f3f4ef;
+    --surface: #ffffff;
+    --ink: #14171a;
+    --ink-soft: #5b6169;
+    --border: #e2e4dc;
+    --speak: #4c3a8c;   /* AI speaking */
+    --speak-soft: #ece8f8;
+    --listen: #a23e58;  /* candidate recording */
+    --listen-soft: #f7e9ed;
+    --done: #2f6d4f;    /* completed */
+    --done-soft: #e6f0ea;
+    --warn: #b3261e;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+  margin: 0;
+  min-height: 100vh;
+  background: #f3f4ef;
+  color: #14171a;
+  font-family: 'IBM Plex Sans', sans-serif;
+}
+
+.app {
+  width: min(1500px, 96vw);
+  margin: 0 auto;
+  padding: 28px 0;
+}
+
+.topbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 22px;
+}
+
+.eyebrow {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 11px;
+  letter-spacing: .12em;
+  color: #5b6169;
+}
+
+h1 {
+  margin: 6px 0 0;
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: 28px;
+}
+
+.session-info {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+  color: #5b6169;
+}
+
+.token {
+  font-family: 'IBM Plex Mono', monospace;
+  opacity: .55;
+}
+
+.interview-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 360px;
+  gap: 20px;
+  align-items: stretch;
+}
+
+.meeting-card,
+.ai-panel {
+  background: #fff;
+  border: 1px solid #e2e4dc;
+  border-radius: 18px;
+  box-shadow:
+    0 1px 2px rgba(20,23,26,.04),
+    0 12px 32px rgba(20,23,26,.05);
+}
+
+.meeting-card {
+  min-height: 700px;
+  overflow: hidden;
+}
+
+.section-header {
+  height: 72px;
+  padding: 0 22px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid #e2e4dc;
+}
+
+.section-label {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 10px;
+  letter-spacing: .12em;
+  color: #5b6169;
+}
+
+.section-header h2 {
+  margin: 4px 0 0;
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: 18px;
+}
+
+.meeting-status {
+  font-size: 12px;
+  color: #5b6169;
+}
+
+.meeting-stage {
+    position: relative;
+    width: 100%;
+    height: 625px;
+    overflow: hidden;
+    background: #111;
+}
+
+/* Full-size by default — this is what the pre-join screen (name field,
+   "Join meeting" button, toolbar) needs room to render correctly. Jitsi's
+   own responsive layout drops those controls entirely if it's squeezed
+   into a small box before the candidate has actually joined. */
+#jitsi-container {
+    width: 100%;
+    height: 100%;
+    background: #111;
+}
+
+/* Applied only once videoConferenceJoined has actually fired (see
+   initializeJitsi()) — this is what docks the candidate into a small
+   top-right tile so the AI stage can take over the main area. Doing this
+   as a class toggled post-join, rather than a permanent size, is what
+   keeps the pre-join "Join meeting" screen fully functional. */
+#jitsi-container.jitsi-docked {
+    position: absolute;
+    top: 20px;
+    right: 20px;
+    width: 240px;
+    height: 160px;
+    border-radius: 16px;
+    overflow: hidden;
+    z-index: 20;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, .45);
+    border: 2px solid rgba(255, 255, 255, .14);
+}
+
+/* AI visual — full-bleed base layer behind the small candidate tile.
+   Hidden until #jitsi-container has actually docked (post-join), so it
+   never overlaps the full-size pre-join "Join meeting" screen. */
+.ai-stage {
+    position: absolute;
+    inset: 0;
+
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+
+    pointer-events: none;
+
+    z-index: 1;
+    opacity: 0;
+    transition: opacity .4s ease;
+}
+
+#jitsi-container.jitsi-docked + .ai-stage {
+    opacity: 1;
+}
+
+/* AI orb */
+.ai-orb {
+    width: 180px;
+    height: 180px;
+
+    border-radius: 50%;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    background:
+        radial-gradient(
+            circle,
+            rgba(76, 58, 140, 0.95) 0%,
+            rgba(76, 58, 140, 0.45) 45%,
+            rgba(76, 58, 140, 0.08) 70%,
+            transparent 72%
+        );
+
+    box-shadow:
+        0 0 40px rgba(76, 58, 140, 0.45),
+        0 0 90px rgba(76, 58, 140, 0.25);
+
+    animation: aiIdle 3s ease-in-out infinite;
+}
+
+.ai-orb-core {
+    width: 100px;
+    height: 100px;
+
+    border-radius: 50%;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    background: #4c3a8c;
+    color: white;
+
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 22px;
+    font-weight: 700;
+
+    box-shadow:
+        0 0 25px rgba(76, 58, 140, 0.6);
+}
+
+.ai-stage-name {
+    margin-top: 24px;
+
+    color: white;
+
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 18px;
+    font-weight: 600;
+}
+
+.ai-stage-status {
+    margin-top: 6px;
+
+    color: rgba(255,255,255,.65);
+
+    font-size: 13px;
+}
+
+
+.ai-stage.ai-speaking .ai-orb {
+    animation: aiSpeaking .8s ease-in-out infinite;
+}
+
+.ai-stage.ai-listening .ai-orb {
+    animation: aiListening 1.8s ease-in-out infinite;
+}
+
+.ai-stage.ai-thinking .ai-orb {
+    animation: aiThinking 1.2s ease-in-out infinite;
+}
+
+.ai-stage.ai-done .ai-orb {
+    animation: none;
+    opacity: .6;
+}
+
+@keyframes aiSpeaking {
+
+    0%, 100% {
+        transform: scale(1);
+    }
+
+    50% {
+        transform: scale(1.15);
+    }
+}
+
+@keyframes aiListening {
+
+    0%, 100% {
+        transform: scale(1);
+        opacity: .8;
+    }
+
+    50% {
+        transform: scale(1.07);
+        opacity: 1;
+    }
+}
+
+@keyframes aiThinking {
+
+    0%, 100% {
+        transform: scale(1) rotate(0deg);
+        opacity: .75;
+    }
+
+    50% {
+        transform: scale(1.03) rotate(6deg);
+        opacity: 1;
+    }
+}
+
+@keyframes aiIdle {
+
+    0%, 100% {
+        transform: scale(1);
+    }
+
+    50% {
+        transform: scale(1.04);
+    }
+}
+
+.ai-panel {
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+}
+
+.ai-header {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding-bottom: 24px;
+  border-bottom: 1px solid #e2e4dc;
+}
+
+.ai-avatar {
+  width: 58px;
+  height: 58px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #ece8f8;
+  color: #4c3a8c;
+  font-family: 'Space Grotesk', sans-serif;
+  font-weight: 700;
+  font-size: 16px;
+}
+
+.ai-name {
+  font-family: 'Space Grotesk', sans-serif;
+  font-weight: 600;
+}
+
+.ai-state {
+  margin-top: 4px;
+  font-size: 13px;
+  color: #5b6169;
+}
+
+.question-area {
+  flex: 1;
+  padding-top: 28px;
+}
+
+.question-label {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 10px;
+  letter-spacing: .12em;
+  color: #5b6169;
+  margin-bottom: 12px;
+}
+
+.question-box {
+  min-height: 150px;
+  padding: 20px;
+  border: 1px solid #e2e4dc;
+  border-radius: 12px;
+  background: #f3f4ef;
+  font-size: 18px;
+  line-height: 1.55;
+  transition: .25s ease;
+}
+
+.question-box.speak-active {
+  border-color: #4c3a8c;
+  background: #ece8f8;
+}
+
+.question-box.listen-active {
+  border-color: #a23e58;
+  background: #f7e9ed;
+}
+
+.question-index {
+  margin-top: 12px;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 11px;
+  color: #5b6169;
+}
+
+.waveform {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 4px;
+  height: 48px;
+  margin-top: 20px;
+}
+
+.waveform .bar {
+  width: 4px;
+  height: 6px;
+  border-radius: 3px;
+  background: #e2e4dc;
+}
+
+.waveform.speak-active .bar {
+  background: #4c3a8c;
+}
+
+.waveform.listen-active .bar {
+  background: #a23e58;
+}
+
+.status-row {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 24px;
+  margin: 12px 0 20px;
+}
+
+.status-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #e2e4dc;
+}
+
+.status-dot.speak-active {
+  background: #4c3a8c;
+}
+
+.status-dot.listen-active {
+  background: #a23e58;
+  animation: pulse 1.1s infinite;
+}
+
+.status-dot.think-active {
+  background: #b98900;
+  animation: pulse 1.1s infinite;
+}
+
+.status-dot.done-active {
+  background: #2f6d4f;
+}
+
+.status-text {
+  font-size: 13px;
+  color: #5b6169;
+}
+
+.timer {
+  margin-left: auto;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 11px;
+}
+
+button {
+  width: 100%;
+  padding: 14px 20px;
+  border: none;
+  border-radius: 10px;
+  background: #14171a;
+  color: white;
+  font-family: 'Space Grotesk', sans-serif;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+button:disabled {
+  background: #c7cac3;
+  cursor: default;
+}
+
+.error {
+  display: none;
+  margin-top: 14px;
+  padding: 12px;
+  border-radius: 8px;
+  background: #fbeceb;
+  color: #b3261e;
+  font-size: 13px;
+}
+
+.error.visible {
+  display: block;
+}
+
+@keyframes pulse {
+  0%, 100% {
+    opacity: 1;
+  }
+
+  50% {
+    opacity: .3;
+  }
+}
+
+@media (max-width: 900px) {
+
+  .interview-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .meeting-card {
+    min-height: 500px;
+  }
+
+  .meeting-stage {
+    height: 500px;
+  }
+
+  #jitsi-container.jitsi-docked {
+    width: 150px;
+    height: 100px;
+    top: 14px;
+    right: 14px;
+  }
+
+  .ai-panel {
+    min-height: 450px;
+  }
+
+}
+</style>
+</head>
+<body>
+<script src="https://8x8.vc/external_api.js"></script>
+
+<div class="app">
+
+  <header class="topbar">
+    <div>
+      <div class="eyebrow">AI INTERVIEW</div>
+      <h1 id="greeting">Loading interview…</h1>
+    </div>
+
+    <div class="session-info">
+      <span class="status-dot" id="statusDot"></span>
+      <span id="statusText">Connecting...</span>
+      <span class="token" id="tokenLabel"></span>
+    </div>
+  </header>
+
+
+  <main class="interview-layout">
+
+    <!-- JITSI -->
+    <section class="meeting-card">
+
+      <div class="section-header">
+        <div>
+          <span class="section-label">LIVE INTERVIEW</span>
+          <h2>Interview Room</h2>
+        </div>
+
+        <span class="meeting-status" id="meetingStatus">
+          Connecting...
+        </span>
+      </div>
+
+      <div class="meeting-stage">
+
+    <div id="jitsi-container"></div>
+
+    <div class="ai-stage" id="aiStage">
+
+        <div class="ai-orb">
+            <div class="ai-orb-core">W</div>
+        </div>
+
+        <div class="ai-stage-name">
+            AI Interviewer
+        </div>
+
+        <div
+            class="ai-stage-status"
+            id="aiStageStatus"
+        >
+            Waiting
+        </div>
+
+    </div>
+
+</div>
+
+    </section>
+
+
+    <!-- AI INTERVIEWER -->
+    <aside class="ai-panel">
+
+      <div class="ai-header">
+        <div class="ai-avatar">
+          AI
+        </div>
+
+        <div>
+          <div class="ai-name">AI Interviewer</div>
+          <div class="ai-state" id="aiState">
+            Waiting
+          </div>
+        </div>
+      </div>
+
+
+      <div class="question-area">
+
+        <div class="question-label">
+          CURRENT QUESTION
+        </div>
+
+        <div
+          class="question-box"
+          id="questionBox"
+        >
+          Waiting for interview to start…
+        </div>
+
+        <div
+          class="question-index"
+          id="questionIndex"
+        ></div>
+
+      </div>
+
+
+      <div class="waveform" id="waveform"></div>
+
+
+      <div class="status-row">
+
+        <span
+          class="status-dot"
+          id="voiceStatusDot"
+        ></span>
+
+        <span
+          class="status-text"
+          id="voiceStatusText"
+        ></span>
+
+        <span
+          class="timer"
+          id="timer"
+        ></span>
+
+      </div>
+
+
+      <button
+        id="startBtn"
+        disabled
+      >
+        Loading…
+      </button>
+
+      <div
+        class="error"
+        id="errorBox"
+      ></div>
+
+    </aside>
+
+  </main>
+
+</div>
+
+<script>
+// Use the same host serving this page for API requests.
+const BACKEND_URL = window.location.origin;
+
+// The interview link is `{MEETING_BASE_URL}/{meeting_token}`. This page reads
+// the token from a `?token=` query param if present, otherwise falls back to
+// the last path segment, so it works whether you link to it as
+// `/interview.html?token=xxx` or served at a path like `/interview/xxx`.
+//
+// Guard against the fallback grabbing a static filename (e.g. this page
+// itself being served as `/frontend.html` with no query string) and
+// treating it as if it were a real token — that silently sends a bogus
+// request instead of telling the user the link is missing a token.
+
+
+
+function looksLikeStaticFilename(segment) {
+  return /\.(html?|php|aspx?)$/i.test(segment);
+}
+
+function getToken() {
+  const fromQuery = new URLSearchParams(window.location.search).get("token");
+  if (fromQuery) return fromQuery;
+
+  const parts = window.location.pathname.split("/").filter(Boolean);
+  const last = parts.length ? parts[parts.length - 1] : null;
+  if (last && looksLikeStaticFilename(last)) return null;
+  return last;
+}
+
+const TOKEN = getToken();
+
+let jitsiApi = null;
+
+function setJitsiTileView() {
+
+    if (!jitsiApi) {
+        return;
+    }
+
+    try {
+
+        jitsiApi.executeCommand("setTileView", true);
+
+        console.log("Jitsi tile view enabled");
+
+    } catch (error) {
+
+        console.error(
+            "Failed to enable Jitsi tile view:",
+            error
+        );
+    }
+}
+
+async function initializeJitsi(candidateName) {
+
+  if (!TOKEN) {
+    return;
+  }
+
+  if (typeof JitsiMeetExternalAPI === "undefined") {
+    showError("Jitsi API could not be loaded.");
+    return;
+  }
+
+  // Fetch a JaaS JWT for this candidate/interview before creating the room.
+  // JaaS (unlike the public meet.jit.si) grants entry based on a valid,
+  // signed token rather than requiring an already-present moderator, which
+  // is what was causing every candidate to get stuck on the
+  // "waiting for a moderator to log in" screen before.
+  let jaasData;
+  try {
+    const res = await fetch(`${BACKEND_URL}/interview/${TOKEN}/jaas-token`);
+    jaasData = await res.json();
+    if (!res.ok) {
+      throw new Error(jaasData.detail || `Server returned ${res.status}`);
+    }
+  } catch (err) {
+    showError("Couldn't set up the video room: " + err.message);
+    setStatus("Video room unavailable");
+    return;
+  }
+
+  // JaaS rooms are namespaced under your app id: "<appId>/<roomName>".
+  const roomName = `${jaasData.app_id}/${jaasData.room_name}`;
+
+  const options = {
+    roomName: roomName,
+    jwt: jaasData.jwt,
+
+    width: "100%",
+    height: "100%",
+
+    parentNode: document.getElementById("jitsi-container"),
+
+    userInfo: {
+      displayName: candidateName || "Candidate"
+    },
+
+    // IMPORTANT:
+    // Our current interview recorder still owns the microphone.
+    // We enable video in Jitsi but keep its microphone muted for now.
+    configOverwrite: {
+
+    startWithAudioMuted: false,
+    startWithVideoMuted: false,
+
+    prejoinConfig: {
+        enabled: true
+    },
+
+    disableInviteFunctions: true,
+
+    toolbarConfig: {
+        alwaysVisible: true
+    },
+
+    toolbarButtons: [
+        "camera",
+        "chat",
+        "fullscreen",
+        "hangup",
+        "microphone",
+        "settings",
+        "tileview"
+    ],
+
+    // Force the initial Jitsi layout to tile view
+    disableTileView: false,
+
+    // Keep the participant layout stable
+    disableAP: true
+},
+
+    interfaceConfigOverwrite: {
+      DISABLE_DOMINANT_SPEAKER_INDICATOR: true,
+      // Older Jitsi builds read this flag instead of toolbarConfig above —
+      // set both so the always-visible toolbar works regardless of version.
+      TOOLBAR_ALWAYS_VISIBLE: true,
+      TOOLBAR_BUTTONS: [
+        "microphone",
+        "camera",
+        "chat",
+        "fullscreen",
+        "hangup",
+        "settings",
+        "tileview"
+      ]
+    }
+  };
+
+  jitsiApi = new JitsiMeetExternalAPI(
+    "8x8.vc",
+    options
+  );
+
+  jitsiApi.addListener(
+    "audioMuteStatusChanged",
+    (event) => {
+        console.log(
+            "Jitsi audio mute status:",
+            event
+        );
+    }
+);
+
+  
+
+
+  jitsiApi.addListener(
+    "videoConferenceJoined",
+    () => {
+
+        document.getElementById("meetingStatus").innerText =
+            "Connected";
+
+        setStatus("Interview room ready");
+
+        candidateInRoom = true;
+
+        // Only now — after a real join — does the pre-join screen's
+        // "Join meeting" UI no longer need the full stage. Docking any
+        // earlier breaks that screen (see .jitsi-docked comment in CSS).
+        document
+            .getElementById("jitsi-container")
+            .classList.add("jitsi-docked");
+
+        // NOTE: previously called setJitsiTileView() here on a 500ms
+        // delay. Tile view is Jitsi's grid layout for viewing several
+        // participants at once — with only one real participant (the
+        // candidate) and a tiny 240x160 docked container, that layout
+        // produced a blank/black video feed instead of the normal
+        // single-participant view. There's never more than one
+        // participant to tile in this interview format, so it's removed
+        // rather than fixed — the default view already renders correctly
+        // at this size (confirmed in the pre-join screen).
+
+        if (!interviewEnded && currentQuestion) {
+            els.startBtn.disabled = false;
+            els.startBtn.innerText = "Start interview";
+        }
+    }
+);
+
+  jitsiApi.addListener(
+    "participantJoined",
+    (participant) => {
+        console.log(
+            "Jitsi participant joined:",
+            participant
+        );
+    }
+);
+
+  
+  jitsiApi.addListener(
+    "participantLeft",
+    (participant) => {
+        console.log(
+            "Jitsi participant left:",
+            participant
+        );
+    }
+);
+
+  jitsiApi.addListener(
+    "videoConferenceLeft",
+    () => {
+
+      document.getElementById("meetingStatus").innerText =
+        "Disconnected";
+
+      // videoConferenceLeft is the reliable "candidate is gone" signal —
+      // readyToClose does not always fire, e.g. when the candidate hangs
+      // up from the pre-join screen before ever joining the conference.
+      candidateInRoom = false;
+      endInterviewSession();
+
+    }
+  );
+
+  jitsiApi.addListener(
+    "readyToClose",
+    () => {
+        console.log("Jitsi: meeting closed");
+        endInterviewSession();
+    }
+);
+
+  jitsiApi.addListener(
+    "cameraError",
+    (error) => {
+
+      console.error(
+        "Jitsi camera error:",
+        error
+      );
+
+      document.getElementById("meetingStatus").innerText =
+        "Camera unavailable";
+
+    }
+  );
+
+  jitsiApi.addListener(
+    "audioMuteStatusChanged",
+    (event) => {
+
+      console.log(
+        "Jitsi audio mute state:",
+        event
+      );
+
+    }
+  );
+}
+// A fetch to an unreachable/misconfigured backend can hang far longer than
+// a connection-refused error, leaving the page stuck on the initial
+// "Loading interview…" placeholder with no feedback. This wraps fetch with
+// a timeout so that case always resolves into a visible error instead.
+const FETCH_TIMEOUT_MS = 30000;
+// async function fetchWithTimeout(url, options = {}) {
+//   const controller = new AbortController();
+//   const timeoutId = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
+//   try {
+//     return await fetch(url, { ...options, signal: controller.signal });
+//   } catch (err) {
+//     if (err.name === "AbortError") {
+//       throw new Error(
+//         `Request timed out after ${FETCH_TIMEOUT_MS / 1000}s — is the backend running at ${BACKEND_URL}?`
+//       );
+//     }
+//     throw err;
+//   } finally {
+//     clearTimeout(timeoutId);
+//   }
+// }
+
+async function fetchWithTimeout(url, options = {}) {
+
+    const startedAt = performance.now();
+
+    console.log(
+        "HTTP REQUEST START:",
+        url
+    );
+
+    const controller = new AbortController();
+
+    const timeoutId = setTimeout(() => {
+
+        console.error(
+            "HTTP REQUEST TIMEOUT:",
+            url,
+            `${FETCH_TIMEOUT_MS}ms`
+        );
+
+        controller.abort();
+
+    }, FETCH_TIMEOUT_MS);
+
+    try {
+
+        const response = await fetch(
+            url,
+            {
+                ...options,
+                signal: controller.signal
+            }
+        );
+
+        const elapsed =
+            performance.now() - startedAt;
+
+        console.log(
+            "HTTP RESPONSE RECEIVED:",
+            url,
+            {
+                status: response.status,
+                elapsed: `${elapsed.toFixed(0)}ms`
+            }
+        );
+
+        return response;
+
+    } catch (err) {
+
+        const elapsed =
+            performance.now() - startedAt;
+
+        console.error(
+            "HTTP REQUEST FAILED:",
+            url,
+            {
+                error: err,
+                elapsed: `${elapsed.toFixed(0)}ms`
+            }
+        );
+
+        if (err.name === "AbortError") {
+
+            throw new Error(
+                `Request timed out after ` +
+                `${FETCH_TIMEOUT_MS / 1000}s`
+            );
+        }
+
+        throw err;
+
+    } finally {
+
+        clearTimeout(timeoutId);
+    }
+}
+
+
+
+// DOM refs
+const els = {
+  greeting: document.getElementById("greeting"),
+  questionIndex: document.getElementById("questionIndex"),
+  questionBox: document.getElementById("questionBox"),
+  waveform: document.getElementById("waveform"),
+  statusDot: document.getElementById("statusDot"),
+  statusText: document.getElementById("statusText"),
+  timer: document.getElementById("timer"),
+  startBtn: document.getElementById("startBtn"),
+  errorBox: document.getElementById("errorBox"),
+  tokenLabel: document.getElementById("tokenLabel"),
+};
+
+// Build the waveform bars once.
+const BAR_COUNT = 20;
+for (let i = 0; i < BAR_COUNT; i++) {
+  const bar = document.createElement("div");
+  bar.className = "bar";
+  els.waveform.appendChild(bar);
+}
+const bars = Array.from(els.waveform.querySelectorAll(".bar"));
+
+// State
+let micStream = null;
+let audioContext = null;
+let micAnalyser = null;
+let activeAnalyser = null;   // whichever analyser (mic or tts) is currently driving the waveform
+let waveformRafId = null;
+
+let mediaRecorder = null;
+let audioChunks = [];
+let silenceRafId = null;
+let recordingTimerId = null;
+let displayIntervalId = null;
+let micLost = false;
+let activeSpeechAudio = null;
+
+let currentQuestion = null;  // { id, text }
+let questionsAnswered = 0;
+let sttRetryCount = 0; // resets whenever a new question starts speaking; caps auto-retry on 422s
+let interviewEnded = false;
+let suppressAudioUpload = false; // set true to discard an in-flight recording without uploading it
+let candidateInRoom = false; // true only once Jitsi's videoConferenceJoined has fired
+
+let interviewPhase = "warmup";
+let conversationProcessing = false;
+let interviewCompleted = false;
+
+
+const SILENCE_DURATION_MS = 4000;
+
+const MIN_SPEAKING_MS = 1200;
+
+const MAX_RECORDING_MS = 90000;
+
+const CALIBRATION_MS = 1000;
+
+// RMS threshold multipliers
+const SPEECH_MULTIPLIER = 2.0;
+const SILENCE_MULTIPLIER = 1.35;
+
+const RMS_SMOOTHING_SAMPLES = 6;
+
+const DEBUG_VAD = true;
+
+// UI helpers
+function setMode(mode) {
+const aiStage = document.getElementById("aiStage");
+const aiStageStatus = document.getElementById("aiStageStatus");
+
+aiStage.classList.remove(
+    "ai-speaking",
+    "ai-listening",
+    "ai-thinking",
+    "ai-done"
+);
+
+  els.questionBox.classList.remove(
+    "speak-active",
+    "listen-active"
+  );
+
+  els.waveform.classList.remove(
+    "speak-active",
+    "listen-active"
+  );
+
+  els.statusDot.classList.remove(
+    "speak-active",
+    "listen-active",
+    "think-active",
+    "done-active"
+  );
+
+  if (mode === "speak") {
+
+    aiStage.classList.add("ai-speaking");
+
+    aiStageStatus.innerText = "Speaking";
+
+    els.questionBox.classList.add("speak-active");
+
+    els.waveform.classList.add("speak-active");
+
+    els.statusDot.classList.add("speak-active");
+
+    document.getElementById("aiState").innerText =
+      "Speaking";
+
+  }
+
+  else if (mode === "listen") {
+
+    aiStage.classList.add("ai-listening");
+
+    aiStageStatus.innerText = "Listening to you";
+
+    els.questionBox.classList.add("listen-active");
+
+    els.waveform.classList.add("listen-active");
+
+    els.statusDot.classList.add("listen-active");
+
+    document.getElementById("aiState").innerText =
+      "Listening to you";
+
+  }
+
+  else if (mode === "think") {
+
+    // Covers the window between the candidate finishing speaking and the
+    // next question/response arriving (uploading, transcribing, waiting
+    // on Groq/evaluation) — previously this left stale "listening"
+    // styling in place with no visual indicating anything was happening.
+    aiStage.classList.add("ai-thinking");
+
+    aiStageStatus.innerText = "Thinking";
+
+    els.statusDot.classList.add("think-active");
+
+    document.getElementById("aiState").innerText =
+      "Thinking";
+  }
+
+  else if (mode === "done") {
+
+    aiStage.classList.add("ai-done");
+    aiStageStatus.innerText = "Interview ended";
+    els.statusDot.classList.add("done-active");
+    document.getElementById("aiState").innerText =
+      "Interview ended";
+  }
+}
+
+function setStatus(text) {
+  els.statusText.innerText = text;
+}
+function endInterviewSession() {
+    if (interviewEnded) {
+        return;
+    }
+
+    interviewEnded = true;
+
+    console.log("Interview session ended");
+
+    // Stop MediaRecorder, cancel silence-detection loop, clear timers —
+    // reuses the same cleanup already used for the mic-lost path, since
+    // that logic is correct and this block was duplicating it incorrectly
+    // (referencing variables — mediaStream, silenceAnimationId — that were
+    // never actually assigned anywhere, so the real mic and RAF loop kept
+    // running after the interview had supposedly "ended").
+    stopRecordingArtifacts();
+
+    // Stop microphone tracks
+    if (micStream) {
+        micStream.getTracks().forEach((track) => {
+            track.removeEventListener("ended", handleMicLost);
+            track.stop();
+        });
+        micStream = null;
+    }
+
+    // Close AudioContext
+    if (audioContext &&
+        audioContext.state !== "closed") {
+
+        audioContext.close();
+        audioContext = null;
+    }
+
+    // Stop currently playing AI audio
+    if (activeSpeechAudio) {
+        activeSpeechAudio.pause();
+        activeSpeechAudio.currentTime = 0;
+        activeSpeechAudio = null;
+    }
+
+    setMode("done");
+
+    document.getElementById("aiState").innerText =
+        "Interview ended";
+
+    document.getElementById("statusText").innerText =
+        "Interview ended";
+
+    document.getElementById("meetingStatus").innerText =
+        "Meeting ended";
+
+    document.getElementById("voiceStatusText").innerText =
+        "Interview ended";
+
+    document.getElementById("questionBox").innerText =
+        "This interview has ended.";
+
+    document.getElementById("startBtn").disabled = true;
+    document.getElementById("startBtn").innerText =
+        "Interview ended";
+}
+
+async function startWarmup() {
+
+    interviewPhase = "warmup";
+
+    clearError();
+
+    setStatus(
+        "AI is preparing your interview…"
+    );
+
+    try {
+
+        const data =
+            await sendConversationMessage(null);
+
+        if (!data || !data.message) {
+
+            throw new Error(
+                "AI did not return a greeting."
+            );
+        }
+
+        await speakAIMessage(
+            data.message
+        );
+
+        startRecording(
+            null,
+            "warmup"
+        );
+
+    } catch (error) {
+
+        console.error(
+            "Warm-up error:",
+            error
+        );
+
+        showError(
+            error.message
+        );
+
+        setStatus(
+            "Unable to start interview"
+        );
+
+        els.startBtn.disabled = false;
+        els.startBtn.innerText =
+            "Start interview";
+    }
+}
+
+// During warm-up there's no "question" yet, just conversational turns —
+// this reuses the same questionBox panel to show whatever the AI just said,
+// so the candidate sees the greeting/follow-ups instead of stale placeholder text.
+function showAIMessage(text) {
+    els.questionBox.innerText = text;
+    els.questionIndex.innerText = "Conversation";
+}
+
+async function speakAIMessage(text) {
+  // Don't reveal the text until the AI has spoken it aloud.
+  setMode("speak");
+
+  setStatus("AI is speaking…");
+
+  // Show a neutral placeholder while TTS plays
+  els.questionBox.innerText = "The AI interviewer is speaking…";
+
+  if (activeSpeechAudio) {
+    try {
+      activeSpeechAudio.pause();
+    } catch (e) {}
+    activeSpeechAudio = null;
+  }
+
+  if (!TOKEN) {
+    throw new Error("Missing interview token for TTS request");
+  }
+
+  const res = await fetchWithTimeout(
+    `${BACKEND_URL}/tts/`,
+    {
+      method: "POST",
+
+      headers: {
+        "Content-Type": "application/json"
+      },
+
+      body: JSON.stringify({
+        text: text,
+        meeting_token: TOKEN
+      })
+    }
+  );
+
+  if (!res.ok) {
+    throw new Error(`TTS failed (${res.status})`);
+  }
+
+  const blob = await res.blob();
+  const audioUrl = URL.createObjectURL(blob);
+  const audio = new Audio(audioUrl);
+  activeSpeechAudio = audio;
+
+  const source = audioContext.createMediaElementSource(audio);
+  const ttsAnalyser = audioContext.createAnalyser();
+  ttsAnalyser.fftSize = 512;
+  source.connect(ttsAnalyser);
+  ttsAnalyser.connect(audioContext.destination);
+
+  activeAnalyser = ttsAnalyser;
+
+  return new Promise((resolve, reject) => {
+    audio.onended = () => {
+      URL.revokeObjectURL(audioUrl);
+      if (activeSpeechAudio === audio) activeSpeechAudio = null;
+      activeAnalyser = null;
+
+      // Reveal the actual AI message text after speech finishes
+      showAIMessage(text);
+
+      document.getElementById("aiState").innerText = "Listening";
+
+      resolve();
+    };
+
+    audio.onerror = () => {
+      URL.revokeObjectURL(audioUrl);
+      if (activeSpeechAudio === audio) activeSpeechAudio = null;
+      activeAnalyser = null;
+      reject(new Error("AI audio playback failed"));
+    };
+
+    audio.play().catch(reject);
+  });
+}
+
+
+async function sendConversationMessage(message = null) {
+
+    if (conversationProcessing) {
+        return null;
+    }
+
+    conversationProcessing = true;
+
+    try {
+
+        const response = await fetchWithTimeout(
+            `${BACKEND_URL}/interview/${encodeURIComponent(TOKEN)}/conversation`,
+            {
+                method: "POST",
+
+                headers: {
+                    "Content-Type": "application/json"
+                },
+
+                body: JSON.stringify({
+                    message: message
+                })
+            }
+        );
+
+        const data = await response.json();
+        console.log("CONVERSATION HTTP STATUS:", response.status);
+        console.log("CONVERSATION RESPONSE:", data);
+        console.log("CONVERSATION MESSAGE:", data.message);
+
+        if (!response.ok) {
+            throw new Error(
+                data.detail ||
+                "Conversation request failed"
+            );
+        }
+
+        console.log(
+            "Conversation response:",
+            data
+        );
+
+        return data;
+
+    } finally {
+
+        conversationProcessing = false;
+    }
+}
+
+function showError(message) {
+  els.errorBox.innerText = message;
+  els.errorBox.classList.add("visible");
+  console.error(message);
+}
+
+function clearError() {
+  els.errorBox.innerText = "";
+  els.errorBox.classList.remove("visible");
+}
+
+// Waveform rendering — reads whichever analyser is "active" and animates bars
+function waveformLoop() {
+  if (activeAnalyser) {
+    const data = new Uint8Array(activeAnalyser.frequencyBinCount);
+    activeAnalyser.getByteFrequencyData(data);
+
+    const step = Math.floor(data.length / BAR_COUNT) || 1;
+    for (let i = 0; i < BAR_COUNT; i++) {
+      const v = data[i * step] / 255;
+      const height = 6 + v * 42;
+      bars[i].style.height = `${height}px`;
+    }
+  } else {
+    bars.forEach((b) => (b.style.height = "6px"));
+  }
+
+  waveformRafId = requestAnimationFrame(waveformLoop);
+}
+waveformLoop();
+
+
+
+// the function below is responsible for getting the microphone
+async function initAudio() {
+  const stream = await navigator.mediaDevices.getUserMedia({
+    audio: true
+  });
+
+  await initAudioFromStream(stream);
+}
+
+
+// Mic setup — created once behind the Start button click, reused throughout.
+// Audio setup using an existing MediaStream.
+//  responsible  for preparing an already existing stream
+async function initAudioFromStream(stream) {
+
+  micStream = stream;
+
+  micStream.getTracks().forEach((track) => {
+    track.addEventListener("ended", handleMicLost);
+  });
+
+  audioContext = new AudioContext();
+
+  const source =
+    audioContext.createMediaStreamSource(micStream);
+
+  micAnalyser =
+    audioContext.createAnalyser();
+
+  micAnalyser.fftSize = 512;
+
+  source.connect(micAnalyser);
+
+  console.log(
+    "Audio analyser initialized from Jitsi stream"
+  );
+}
+
+navigator.mediaDevices.addEventListener("devicechange", () => {
+  if (micStream && micStream.getAudioTracks().some((t) => t.readyState !== "live")) {
+    handleMicLost();
+  }
+});
+
+function handleMicLost() {
+  if (micLost) return;
+  micLost = true;
+
+  stopRecordingArtifacts();
+  showError("Microphone disconnected. Reconnect it and click \u201cResume interview\u201d to continue.");
+  setStatus("Paused — microphone disconnected");
+  activeAnalyser = null;
+
+  els.startBtn.disabled = false;
+  els.startBtn.innerText = "Resume interview";
+}
+
+function stopRecordingArtifacts() {
+  if (silenceRafId) cancelAnimationFrame(silenceRafId);
+  if (recordingTimerId) clearTimeout(recordingTimerId);
+  if (displayIntervalId) clearInterval(displayIntervalId);
+  if (mediaRecorder && mediaRecorder.state !== "inactive") mediaRecorder.stop();
+}
+
+function stopEverything() {
+  stopRecordingArtifacts();
+  if (waveformRafId) cancelAnimationFrame(waveformRafId);
+
+  if (micStream) {
+    micStream.getTracks().forEach((t) => {
+      t.removeEventListener("ended", handleMicLost);
+      t.stop();
+    });
+  }
+  if (audioContext && audioContext.state !== "closed") audioContext.close();
+}
+
+window.addEventListener("beforeunload", stopEverything);
+
+// Load interview details — GET /interview/{meeting_token}
+async function loadInterviewDetails() {
+  if (!TOKEN) {
+    els.greeting.innerText = "No interview link found";
+    els.questionBox.innerText = "This page needs a ?token=... in the URL, matching the link that was emailed to you.";
+    setStatus("");
+    return;
+  }
+
+  els.tokenLabel.innerText = `token: ${TOKEN.slice(0, 8)}\u2026`;
+
+  try {
+    const res = await fetchWithTimeout(`${BACKEND_URL}/interview/${TOKEN}`);
+    const data = await res.json();
+
+    if (!res.ok) {
+      throw new Error(data.detail || `Server returned ${res.status}`);
+    }
+
+    els.greeting.innerText = `Hi, ${data.candidate_name}`;
+    initializeJitsi(data.candidate_name);
+    if (data.status === "completed" || !data.question) {
+      els.questionBox.innerText = "This interview has already been completed. Thanks for taking part.";
+      els.questionIndex.innerText = "";
+      setMode("done");
+      setStatus("Completed");
+      els.startBtn.style.display = "none";
+      return;
+    }
+
+    currentQuestion = data.question;  //current question that is unanswered and candidate needs to answer this.
+    if (data.phase) interviewPhase = data.phase;
+    // Don't reveal the question text yet — whether this is a brand-new
+    // interview or a resume mid-way through, the candidate should only
+    // see it after the AI has spoken it aloud (handled in speakQuestion()).
+    els.questionBox.innerText = "Join the room to begin. The AI will ask the question aloud first.";
+    els.questionIndex.innerText = "First question";
+    setStatus("Waiting for you to join the room\u2026");
+    // Stays disabled until videoConferenceJoined fires — see initializeJitsi().
+    els.startBtn.disabled = true;
+    els.startBtn.innerText = candidateInRoom ? "Start interview" : "Join the room to begin";
+    if (candidateInRoom) els.startBtn.disabled = false;
+  } catch (err) {
+    els.greeting.innerText = "Couldn't load this interview";
+    els.questionBox.innerText = err.message;
+    setStatus("");
+  }
+}
+
+// Speak the current question via backend TTS — POST /tts/
+// Plays through the shared AudioContext so the waveform can visualize it.
+async function speakQuestion(question) {
+
+  clearError();
+
+  sttRetryCount = 0;
+
+  setMode("speak");
+
+  setStatus("AI speaking…");
+
+  document.getElementById("aiState").innerText =
+    "Speaking";
+
+  // Hide question while AI is speaking
+  els.questionBox.innerText =
+    "The AI interviewer is asking a question…";
+
+  let audioBlob;
+
+  try {
+
+    const res = await fetchWithTimeout(
+      `${BACKEND_URL}/tts/`,
+      {
+        method: "POST",
+
+        headers: {
+          "Content-Type": "application/json"
+        },
+
+        body: JSON.stringify({
+          text: question.text,
+          meeting_token: TOKEN
+        })
+      }
+    );
+
+    if (!res.ok) {
+
+      const data =
+        await res.json().catch(() => ({}));
+
+      throw new Error(
+        data.detail ||
+        `TTS failed (${res.status})`
+      );
+    }
+
+    audioBlob = await res.blob();
+
+  } catch (err) {
+
+    showError(
+      "Couldn't play the question aloud, continuing anyway: " +
+      err.message
+    );
+
+    startRecording(question.id);
+
+    return;
+  }
+
+  if (activeSpeechAudio) {
+
+    activeSpeechAudio.pause();
+
+    activeSpeechAudio.src = "";
+
+    activeSpeechAudio = null;
+  }
+
+  const audioEl = new Audio(
+    URL.createObjectURL(audioBlob)
+  );
+
+  activeSpeechAudio = audioEl;
+
+  const source =
+    audioContext.createMediaElementSource(audioEl);
+
+  const ttsAnalyser =
+    audioContext.createAnalyser();
+
+  ttsAnalyser.fftSize = 512;
+
+  source.connect(ttsAnalyser);
+
+  ttsAnalyser.connect(
+    audioContext.destination
+  );
+
+  activeAnalyser = ttsAnalyser;
+
+  audioEl.onended = () => {
+
+    if (activeSpeechAudio === audioEl) {
+      activeSpeechAudio = null;
+    }
+
+    activeAnalyser = null;
+
+    // NOW reveal the actual question
+    els.questionBox.innerText =
+      question.text;
+
+    document.getElementById("aiState").innerText =
+      "Listening";
+
+    startRecording(question.id);
+  };
+
+  audioEl.onerror = () => {
+
+    if (activeSpeechAudio === audioEl) {
+      activeSpeechAudio = null;
+    }
+
+    activeAnalyser = null;
+
+    showError(
+      "Audio playback failed, continuing to recording."
+    );
+
+    startRecording(question.id);
+  };
+
+  audioEl.play().catch((err) => {
+
+    if (activeSpeechAudio === audioEl) {
+      activeSpeechAudio = null;
+    }
+
+    activeAnalyser = null;
+
+    showError(
+      "Audio playback failed: " +
+      err.message
+    );
+
+    startRecording(question.id);
+  });
+}
+
+// Record the candidate's answer using the shared mic + silence detection.
+function startRecording(questionId = null, type = "interview") {
+
+  if (interviewEnded) {
+    console.log("Interview already ended. Recording blocked.");
+    return;
+  }
+
+  if (
+    micLost ||
+    !micStream ||
+    micStream.getAudioTracks().every(
+      (t) => t.readyState !== "live"
+    )
+  ) {
+    handleMicLost();
+    return;
+  }
+
+  clearError();
+  setMode("listen");
+  setStatus("Listening\u2026");
+  activeAnalyser = micAnalyser;
+
+  try {
+    mediaRecorder = new MediaRecorder(micStream);
+  } catch (err) {
+    showError("Could not start recording: " + err.message);
+    handleMicLost();
+    return;
+  }
+  mediaRecorder.onerror = (event) => {
+    showError("Recording error: " + (event.error?.message || "unknown"));
+    handleMicLost();
+  };
+
+  audioChunks = [];
+
+  const recordingStart =
+    Date.now();
+
+let silenceStart = null;
+
+let hasSpoken = false;
+
+let calibrated = false;
+
+let speechThreshold = null;
+
+let silenceThreshold = null;
+
+const calibrationSamples = [];
+
+// Used to smooth microphone-volume fluctuations.
+const volumeHistory = [];
+  // Separate from the global `recordingTimerId`, which is reused below for
+  // the MAX_RECORDING_MS cutoff — reusing one variable for both caused
+  // finishRecording() to reference a variable (elapsedTimerId) that was
+  // never declared, throwing before mediaRecorder.stop() could run, which
+  // is why recording never ended and the next question never fired.
+  displayIntervalId = setInterval(() => {
+    els.timer.innerText =
+        Math.floor((Date.now() - recordingStart) / 1000) + "s";
+}, 200);
+
+  const timeData =
+    new Uint8Array(
+        micAnalyser.fftSize
+    );
+
+function getMicrophoneRMS() {
+
+    micAnalyser.getByteTimeDomainData(
+        timeData
+    );
+
+    let sumSquares = 0;
+
+    for (let i = 0; i < timeData.length; i++) {
+
+        const normalized =
+            (timeData[i] - 128) / 128;
+
+        sumSquares +=
+            normalized * normalized;
+    }
+
+    return Math.sqrt(
+        sumSquares / timeData.length
+    );
+}
+
+  const rmsHistory = [];
+
+const RMS_SMOOTHING_SAMPLES = 6;
+
+function getSmoothedRMS() {
+
+    const rms =
+        getMicrophoneRMS();
+
+    rmsHistory.push(rms);
+
+    if (
+        rmsHistory.length >
+        RMS_SMOOTHING_SAMPLES
+    ) {
+        rmsHistory.shift();
+    }
+
+    return (
+        rmsHistory.reduce(
+            (sum, value) =>
+                sum + value,
+            0
+        ) /
+        rmsHistory.length
+    );
+}
+
+
+
+  function detectSilence() {
+
+    const rms =
+        getSmoothedRMS();
+
+    const elapsed =
+        Date.now() -
+        recordingStart;
+
+
+    // ==================================================
+    // CALIBRATION
+    // ==================================================
+
+    if (!calibrated) {
+
+        calibrationSamples.push(rms);
+
+        if (
+            elapsed >=
+            CALIBRATION_MS
+        ) {
+
+            const noiseFloor =
+                calibrationSamples.reduce(
+                    (sum, value) =>
+                        sum + value,
+                    0
+                ) /
+                calibrationSamples.length;
+
+
+            speechThreshold =
+                Math.max(
+                    noiseFloor *
+                    SPEECH_MULTIPLIER,
+                    0.015
+                );
+
+
+            silenceThreshold =
+                Math.max(
+                    noiseFloor *
+                    SILENCE_MULTIPLIER,
+                    0.008
+                );
+
+
+            calibrated = true;
+
+
+            console.log(
+                "RMS VAD CALIBRATION",
+                {
+                    noiseFloor,
+                    speechThreshold,
+                    silenceThreshold
+                }
+            );
+        }
+
+
+        silenceRafId =
+            requestAnimationFrame(
+                detectSilence
+            );
+
+        return;
+    }
+
+
+    // ==================================================
+    // DEBUG
+    // ==================================================
+
+    if (DEBUG_VAD) {
+
+        els.timer.innerText =
+            `${Math.floor(elapsed / 1000)}s ` +
+            `rms:${rms.toFixed(4)} ` +
+            `speech:${speechThreshold.toFixed(4)} ` +
+            `silence:${silenceThreshold.toFixed(4)}`;
+    }
+
+
+    const pastMinSpeakingWindow =
+        elapsed >
+        MIN_SPEAKING_MS;
+
+
+    // ==================================================
+    // SPEECH
+    // ==================================================
+
+    if (
+        rms >=
+        speechThreshold
+    ) {
+
+        if (!hasSpoken) {
+
+            console.log(
+                "RMS SPEECH DETECTED",
+                {
+                    rms,
+                    speechThreshold
+                }
+            );
+        }
+
+
+        hasSpoken = true;
+
+        // Candidate is speaking.
+        silenceStart = null;
+    }
+
+
+    // ==================================================
+    // SILENCE
+    // ==================================================
+
+    else if (
+        hasSpoken &&
+        pastMinSpeakingWindow &&
+        rms <= silenceThreshold
+    ) {
+
+        if (
+            silenceStart === null
+        ) {
+
+            silenceStart =
+                Date.now();
+
+            console.log(
+                "RMS SILENCE STARTED",
+                {
+                    rms,
+                    silenceThreshold
+                }
+            );
+        }
+
+
+        const silenceDuration =
+            Date.now() -
+            silenceStart;
+
+
+        if (
+            DEBUG_VAD &&
+            silenceDuration % 500 < 50
+        ) {
+
+            console.log(
+                "RMS SILENCE",
+                {
+                    silenceDuration,
+                    rms
+                }
+            );
+        }
+
+
+        if (
+            silenceDuration >=
+            SILENCE_DURATION_MS
+        ) {
+
+            console.log(
+                "RMS END OF ANSWER",
+                {
+                    silenceDuration,
+                    rms
+                }
+            );
+
+
+            finishRecording();
+
+            return;
+        }
+    }
+
+
+    silenceRafId =
+        requestAnimationFrame(
+            detectSilence
+        );
+}
+
+  function finishRecording() {
+    clearInterval(displayIntervalId);
+    els.timer.innerText = "";
+    if (silenceRafId) cancelAnimationFrame(silenceRafId);
+    if (recordingTimerId) clearTimeout(recordingTimerId);
+    if (mediaRecorder.state !== "inactive") mediaRecorder.stop();
+  }
+
+  mediaRecorder.ondataavailable = (event) => audioChunks.push(event.data);
+
+  mediaRecorder.onstop = async () => {
+
+    activeAnalyser = null;
+
+    if (interviewEnded || suppressAudioUpload) {
+
+        console.log(
+            "Recording stopped because interview ended. Upload skipped."
+        );
+
+        audioChunks = [];
+        return;
+    }
+
+    const blob = new Blob(
+        audioChunks,
+        { type: "audio/webm" }
+    );
+
+    if (type === "warmup") {
+
+        await processWarmupAnswer(blob);
+
+    } else {
+
+        setMode("think");
+        setStatus("Uploading your answer…");
+
+        await uploadAnswer(
+            blob,
+            questionId
+        );
+    }
+};
+
+  mediaRecorder.start();
+  silenceRafId = requestAnimationFrame(detectSilence);
+  recordingTimerId = setTimeout(finishRecording, MAX_RECORDING_MS);
+}
+
+async function processWarmupAnswer(blob) {
+
+    try {
+
+        setMode("think");
+        setStatus("Understanding your response…");
+
+        /*
+         * IMPORTANT:
+         * This endpoint must return the Deepgram transcript.
+         *
+         * We should NOT send the raw audio directly to the
+         * conversation endpoint because /conversation currently
+         * expects:
+         *
+         * {
+         *     "message": "candidate text"
+         * }
+         */
+
+        const formData = new FormData();
+
+        formData.append(
+            "file",
+            blob,
+            "warmup.webm"
+        );
+
+        const sttUrl =
+            `${BACKEND_URL}/interview/warmup-transcribe?meeting_token=${encodeURIComponent(TOKEN)}`;
+
+        const sttResponse =
+            await fetchWithTimeout(
+                sttUrl,
+                {
+                    method: "POST",
+                    body: formData
+                }
+            );
+
+        const sttData =
+            await sttResponse.json();
+
+        if (!sttResponse.ok) {
+
+            throw new Error(
+                sttData.detail ||
+                `Speech recognition failed (${sttResponse.status})`
+            );
+        }
+
+        const transcript =
+            sttData.transcript?.trim();
+
+        if (!transcript) {
+
+            showError(
+                "I couldn't understand your response. Please try again."
+            );
+
+            startRecording(
+                null,
+                "warmup"
+            );
+
+            return;
+        }
+
+        console.log(
+            "Warm-up transcript:",
+            transcript
+        );
+
+        setStatus(
+            "AI is preparing a response…"
+        );
+
+        const data =
+            await sendConversationMessage(
+                transcript
+            );
+
+        /*
+         * Groq generated response
+         */
+        await speakAIMessage(
+            data.message
+        );
+
+        /*
+         * Warm-up finished.
+         * Now transition into the real interview.
+         */
+        if (data.warmup_complete) {
+
+            interviewPhase =
+                "interview";
+
+            await startActualInterview();
+
+            return;
+        }
+
+        /*
+         * Continue warm-up conversation.
+         */
+        startRecording(
+            null,
+            "warmup"
+        );
+
+    } catch (error) {
+
+        console.error(
+            "Warm-up processing error:",
+            error
+        );
+
+        showError(
+            "Couldn't process your response: " +
+            error.message
+        );
+
+        setStatus(
+            "Response processing failed"
+        );
+    }
+}
+
+// Upload a recorded interview answer to the backend.
+// Sends `meeting_token`, `interview_question_id`, and the audio `file`.
+async function uploadAnswer(blob, interviewQuestionId) {
+    try {
+        const formData = new FormData();
+
+        formData.append(
+            "file",
+            blob,
+            "answer.webm"
+        );
+
+        const url =
+            `${BACKEND_URL}/interview/upload-audio` +
+            `?meeting_token=${encodeURIComponent(TOKEN)}` +
+            `&interview_question_id=${encodeURIComponent(interviewQuestionId)}`;
+
+        const res = await fetchWithTimeout(
+            url,
+            {
+                method: "POST",
+                body: formData
+            }
+        );
+
+        const data =
+            await res.json().catch(() => ({}));
+
+        if (!res.ok) {
+            const err = new Error(
+                data.detail ||
+                `Upload failed (${res.status})`
+            );
+            err.status = res.status;
+            throw err;
+        }
+
+        console.log(
+            "Upload successful:",
+            data
+        );
+
+        if (data.closing_message) {
+            await finishInterview(
+                data.closing_message
+            );
+            return;
+        }
+
+        if (data.next_question) {
+            currentQuestion =
+                data.next_question;
+
+            questionsAnswered =
+                (questionsAnswered || 0) + 1;
+
+            els.questionIndex.innerText =
+                `Question ${questionsAnswered + 1}`;
+
+            await speakQuestion(
+                currentQuestion
+            );
+
+            return;
+        }
+
+        if (data.message) {
+            await speakAIMessage(
+                data.message
+            );
+        }
+
+    } catch (err) {
+        console.error(
+            "Upload error:",
+            err
+        );
+
+        const MAX_STT_RETRIES = 3;
+
+        if (err.status === 422 && sttRetryCount < MAX_STT_RETRIES) {
+            // Recoverable case: the recording was captured fine but
+            // contained no usable speech (e.g. a stray noise, or the
+            // candidate not speaking during that attempt). Nothing was
+            // written to the DB for this question, so it's safe to just
+            // record again rather than showing a dead-end error.
+            sttRetryCount += 1;
+
+            showError(
+                "We didn't catch a clear answer — please try again."
+            );
+
+            setStatus("Listening again…");
+
+            startRecording(interviewQuestionId, "interview");
+
+            return;
+        }
+
+        showError(
+            "Failed to upload answer: " +
+            err.message
+        );
+
+        setStatus(
+            "Upload failed"
+        );
+
+    } finally {
+        audioChunks = [];
+    }
+}
+
+async function startActualInterview() {
+
+    interviewPhase = "interview";
+
+    clearError();
+
+    setStatus(
+        "Starting the interview…"
+    );
+
+    if (!currentQuestion) {
+
+        showError(
+            "No interview question is available."
+        );
+
+        return;
+    }
+
+    els.questionIndex.innerText =
+        "Question 1";
+
+    await speakQuestion(
+        currentQuestion
+    );
+}
+
+async function finishInterview(closingMessage) {
+
+    interviewCompleted = true;
+    interviewPhase = "closed";
+
+    // Prevent the Jitsi "left" event from overwriting
+    // the completed interview UI.
+    interviewEnded = true;
+
+    clearError();
+
+    if (!closingMessage) {
+        closingMessage =
+            "Thank you for taking the time to complete this interview. " +
+            "You've now completed this round. " +
+            "Our HR team will review your responses and contact you " +
+            "regarding the next steps. Have a great day, and goodbye.";
+    }
+
+    els.questionIndex.innerText =
+        "Interview ended";
+
+    // Candidate must hear the full closing message first.
+    await speakAIMessage(
+        closingMessage
+    );
+
+    setMode("done");
+
+    setStatus(
+        "Interview ended"
+    );
+
+    els.questionIndex.innerText =
+        "Interview ended";
+
+    els.questionBox.innerText =
+        closingMessage;
+
+    // End JaaS after TTS finishes.
+    if (jitsiApi) {
+        try {
+            jitsiApi.executeCommand("hangup");
+        } catch (error) {
+            console.error(
+                "Failed to hang up JaaS:",
+                error
+            );
+        }
+    }
+
+    stopEverything();
+
+    // Tell backend that the complete interview session is finished.
+    try {
+        const response = await fetch(
+            `${BACKEND_URL}/interview/${encodeURIComponent(TOKEN)}/complete`,
+            {
+                method: "POST"
+            }
+        );
+
+        const data = await response.json();
+
+        if (!response.ok) {
+            throw new Error(
+                data.detail ||
+                "Failed to finalize interview"
+            );
+        }
+
+        console.log(
+            "Interview finalized:",
+            data
+        );
+
+    } catch (error) {
+        console.error(
+            "Failed to finalize interview:",
+            error
+        );
+
+        showError(
+            "Interview finished, but final status could not be saved."
+        );
+    }
+
+    els.startBtn.disabled = true;
+
+    els.startBtn.innerText =
+        "Interview completed";
+}
+
+
+// Entry point
+els.startBtn.addEventListener("click", async () => {
+  clearError();
+  micLost = false;
+  els.startBtn.disabled = true;
+  els.startBtn.innerText = "Interview in progress\u2026";
+
+  if (!audioContext) {
+  try {
+    await initAudio();
+  } catch (err) {
+    showError(
+      "Microphone access is required to continue: " + err.message
+    );
+    els.startBtn.disabled = false;
+    els.startBtn.innerText = "Start interview";
+    return;
+  }
+}
+  if (interviewPhase === "interview") {
+    await startActualInterview();
+  } else {
+    await startWarmup();
+  }
+});
+
+loadInterviewDetails();
+</script>
+
+</body>
+</html>

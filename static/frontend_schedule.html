@@ -1,0 +1,755 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Schedule an AI Interview — Interviewly</title>
+  <link rel="icon" type="image/png" href="image.png">
+  <meta name="description" content="Book an AI-led interview in seconds. Pick a position, share your details, and get an invitation straight to your inbox." />
+  <style>
+    :root {
+      --radius: 0.875rem;
+      --background: #0f172a;
+      --foreground: #f8fafc;
+      --card: #151f39;
+      --card-foreground: #f8fafc;
+      --primary: #2dd4bf;
+      --primary-foreground: #0f172a;
+      --secondary: #253154;
+      --secondary-foreground: #f1f5f9;
+      --muted: #223050;
+      --muted-foreground: #94a3b8;
+      --accent: #fb923c;
+      --accent-foreground: #0f172a;
+      --destructive: #ef4444;
+      --destructive-foreground: #f8fafc;
+      --border: #2a3b61;
+      --input: #2a3b61;
+      --ring: #2dd4bf;
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      min-height: 100%;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+      background-color: var(--background);
+      color: var(--foreground);
+      line-height: 1.5;
+    }
+
+    .bg-hero-glow {
+      background-image:
+        radial-gradient(1000px 600px at 15% -10%, rgba(45, 212, 191, 0.22), transparent 60%),
+        radial-gradient(800px 500px at 90% 0%, rgba(251, 146, 60, 0.16), transparent 55%);
+    }
+
+    .container {
+      max-width: 72rem;
+      margin: 0 auto;
+      padding: 2.5rem 1.5rem;
+    }
+
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      font-weight: 600;
+      letter-spacing: -0.025em;
+      font-size: 1.125rem;
+    }
+
+    .brand-icon {
+      width: 2.25rem;
+      height: 2.25rem;
+      border-radius: 0.75rem;
+      background: var(--secondary);
+      color: var(--primary);
+      display: grid;
+      place-items: center;
+    }
+
+    .badge {
+      display: none;
+      align-items: center;
+      gap: 0.5rem;
+      border: 1px solid var(--border);
+      border-radius: 9999px;
+      padding: 0.25rem 0.75rem;
+      font-size: 0.75rem;
+      color: var(--muted-foreground);
+    }
+
+    @media (min-width: 640px) {
+      .badge { display: inline-flex; }
+    }
+
+    .hero {
+      display: grid;
+      align-items: start;
+      gap: 3rem;
+      padding: 4rem 0;
+    }
+
+    @media (min-width: 1024px) {
+      .hero { grid-template-columns: 1fr 1fr; padding: 6rem 0; }
+    }
+
+    h1 {
+      font-size: clamp(2.25rem, 5vw, 3.75rem);
+      font-weight: 600;
+      line-height: 1.05;
+      letter-spacing: -0.025em;
+      margin: 0;
+    }
+
+    .text-gradient {
+      background: linear-gradient(100deg, var(--primary), var(--accent));
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+
+    .lead {
+      margin-top: 1.5rem;
+      max-width: 28rem;
+      font-size: 1.125rem;
+      color: var(--muted-foreground);
+    }
+
+    .features {
+      margin-top: 2.5rem;
+      display: grid;
+      gap: 1rem;
+    }
+
+    @media (min-width: 640px) {
+      .features { grid-template-columns: repeat(3, 1fr); }
+    }
+
+    .feature {
+      border: 1px solid var(--border);
+      border-radius: 1rem;
+      background: rgba(21, 31, 57, 0.6);
+      padding: 1rem;
+    }
+
+    .feature-icon {
+      width: 1.25rem;
+      height: 1.25rem;
+      color: var(--primary);
+    }
+
+    .feature-title {
+      margin-top: 0.75rem;
+      font-size: 0.875rem;
+      font-weight: 500;
+    }
+
+    .feature-copy {
+      font-size: 0.75rem;
+      color: var(--muted-foreground);
+    }
+
+    .card {
+      border: 1px solid var(--border);
+      border-radius: 1.5rem;
+      background: var(--card);
+      padding: 1.5rem;
+      box-shadow: 0 18px 50px -24px rgba(5, 6, 20, 0.9);
+      animation: float 7s ease-in-out infinite;
+    }
+
+    @media (min-width: 640px) {
+      .card { padding: 2rem; }
+    }
+
+    .card h2 {
+      margin: 0;
+      font-size: 1.25rem;
+      font-weight: 600;
+    }
+
+    .card p {
+      margin: 0.25rem 0 0;
+      font-size: 0.875rem;
+      color: var(--muted-foreground);
+    }
+
+    .form-group {
+      margin-top: 1.5rem;
+    }
+
+    .form-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+
+    label {
+      display: block;
+      font-size: 0.875rem;
+      font-weight: 500;
+      margin-bottom: 0.5rem;
+    }
+
+    /* UPDATED: Added textarea and input[type="file"] styles */
+    input[type="text"], input[type="email"], select, textarea, input[type="file"] {
+      width: 100%;
+      padding: 0.625rem 0.875rem;
+      border-radius: var(--radius);
+      border: 1px solid var(--input);
+      background: var(--background);
+      color: var(--foreground);
+      font-size: 0.875rem;
+      outline: none;
+      font-family: inherit;
+    }
+
+    textarea {
+      resize: vertical;
+    }
+
+    input[type="file"] {
+      padding: 0.5rem;
+    }
+
+    input[type="file"]::file-selector-button {
+      border: 1px solid var(--border);
+      background: var(--secondary);
+      color: var(--secondary-foreground);
+      padding: 0.375rem 0.75rem;
+      border-radius: 0.5rem;
+      margin-right: 1rem;
+      cursor: pointer;
+      font-size: 0.875rem;
+      transition: background 0.15s;
+    }
+
+    input[type="file"]::file-selector-button:hover {
+      background: rgba(45, 212, 191, 0.2);
+    }
+
+    input:focus, select:focus, textarea:focus {
+      border-color: var(--ring);
+      box-shadow: 0 0 0 2px rgba(45, 212, 191, 0.2);
+    }
+
+    .chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+    }
+
+    .chip {
+      border: 1px solid var(--border);
+      border-radius: 9999px;
+      background: var(--secondary);
+      color: var(--secondary-foreground);
+      padding: 0.375rem 0.875rem;
+      font-size: 0.875rem;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .chip:hover {
+      border-color: rgba(45, 212, 191, 0.6);
+    }
+
+    .chip.active {
+      border-color: var(--primary);
+      background: var(--primary);
+      color: var(--primary-foreground);
+    }
+
+    .status-pill {
+      border-radius: 0.75rem;
+      border: 1px solid var(--border);
+      background: rgba(42, 59, 97, 0.5);
+      padding: 0.625rem 0.875rem;
+      font-size: 0.875rem;
+      color: var(--muted-foreground);
+    }
+
+    .submit-btn {
+      margin-top: 1.5rem;
+      width: 100%;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+      padding: 0.875rem 1.25rem;
+      font-size: 1rem;
+      font-weight: 500;
+      border: none;
+      border-radius: var(--radius);
+      background: var(--primary);
+      color: var(--primary-foreground);
+      cursor: pointer;
+      box-shadow: 0 24px 70px -20px rgba(45, 212, 191, 0.35);
+      transition: opacity 0.15s;
+    }
+
+    .submit-btn:disabled {
+      opacity: 0.7;
+      cursor: not-allowed;
+    }
+
+    .submit-btn:hover:not(:disabled) {
+      opacity: 0.9;
+    }
+
+    .spinner {
+      width: 1rem;
+      height: 1rem;
+      border: 2px solid currentColor;
+      border-right-color: transparent;
+      border-radius: 50%;
+      animation: spin 1s linear infinite;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    .result {
+      margin-top: 1.25rem;
+      border-radius: 0.75rem;
+      border: 1px solid;
+      padding: 1rem;
+      font-size: 0.875rem;
+    }
+
+    .result.success {
+      border-color: rgba(198, 26, 138, 0.4);
+      background: rgba(195, 198, 14, 0.1);
+    }
+
+    .result.error {
+      border-color: rgba(239, 68, 68, 0.4);
+      background: rgba(239, 68, 68, 0.1);
+    }
+
+    .result-title {
+      font-weight: 500;
+      margin: 0;
+    }
+
+    .result pre {
+      margin: 0.5rem 0 0;
+      max-height: 13rem;
+      overflow: auto;
+      white-space: pre-wrap;
+      word-break: break-word;
+      font-size: 0.75rem;
+      color: var(--muted-foreground);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    @keyframes rise {
+      from { opacity: 0; transform: translateY(18px); }
+      to { opacity: 1; transform: none; }
+    }
+
+    @keyframes float {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-10px); }
+    }
+
+    .animate-rise {
+      animation: rise 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+  </style>
+</head>
+<body class="bg-hero-glow">
+  <div class="container">
+    <header>
+      <div class="brand">
+        <span class="brand-icon">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 8V4H8"/><path d="M12 4h4"/><rect width="16" height="12" x="4" y="8" rx="2"/><path d="M2 14h2"/><path d="M20 14h2"/><path d="M15 13v2"/><path d="M9 13v2"/>
+          </svg>
+        </span>
+        Interviewly
+      </div>
+      <span class="badge">
+        <svg class="feature-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/>
+        </svg>
+        AI-led screening
+      </span>
+    </header>
+
+    <section class="hero">
+      <div class="animate-rise">
+        <h1>Schedule your <span class="text-gradient">AI interview</span> in under a minute.</h1>
+        <p class="lead">Pick the role you're applying for, drop your details, and our AI interviewer sends an invitation with everything you need to get started.</p>
+
+        <ul class="features">
+          <li class="feature">
+            <svg class="feature-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="10" x2="14" y1="2" y2="2"/><line x1="12" x2="15" y1="14" y2="11"/><circle cx="12" cy="14" r="8"/>
+            </svg>
+            <p class="feature-title">Instant slot</p>
+            <p class="feature-copy">No back-and-forth emails</p>
+          </li>
+          <li class="feature">
+            <svg class="feature-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="m22 8-2 2-4-4-2 2 4 4 2-2 2-2Z"/><path d="M12 2H2v20h20V12"/><path d="M12 2v10h10"/>
+            </svg>
+            <p class="feature-title">Adaptive Q&A</p>
+            <p class="feature-copy">Tailored to the position</p>
+          </li>
+          <li class="feature">
+            <svg class="feature-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/>
+            </svg>
+            <p class="feature-title">Fast feedback</p>
+            <p class="feature-copy">Results shared quickly</p>
+          </li>
+        </ul>
+      </div>
+
+      <div class="card">
+        <!-- HEADER TEXT: Wraps the initial header so it can be hidden during Step 2 -->
+        <div id="card-header">
+          <h2>Candidate details</h2>
+          <p>We'll generate customized questions and prepare the interview.</p>
+        </div>
+
+        <!-- STEP 1: Details & Generation -->
+        <form id="schedule-form" class="form-stack">
+          <div class="form-group">
+            <label for="name">Full name *</label>
+            <input id="name" type="text" required minlength="2" placeholder="Ada Lovelace" autocomplete="name" />
+          </div>
+
+          <div class="form-group">
+            <label for="email">Email *</label>
+            <input id="email" type="email" required placeholder="ada@example.com" autocomplete="email" />
+          </div>
+
+          <div class="form-group">
+            <label for="position">Position *</label>
+            <div id="position-chips" class="chips">
+              <span class="status-pill">Loading positions…</span>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="language">Interview Language *</label>
+            <select id="language" required>
+              <option value="">Select language</option>
+              <option value="en">English</option>
+              <option value="hi">Hindi</option>
+              <option value="ar">Arabic</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="cv">Resume / CV <span style="font-size: 0.75rem; color: var(--muted-foreground);">(Optional, PDF only, max 10MB)</span></label>
+            <input id="cv" type="file" accept="application/pdf" />
+          </div>
+
+          <button type="submit" id="submit-btn" class="submit-btn">
+            <span id="btn-icon">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <rect width="18" height="18" x="3" y="4" rx="2" ry="2"/><line x1="16" x2="16" y1="2" y2="6"/><line x1="8" x2="8" y1="2" y2="6"/><line x1="3" x2="21" y1="10" y2="10"/><path d="m9 16 2 2 4-4"/>
+              </svg>
+            </span>
+            <span id="btn-text">Generate Questions</span>
+          </button>
+        </form>
+
+        <!-- STEP 2: Review & Confirm Questions -->
+        <div id="review-section" style="display: none; margin-top: 1rem;">
+          <h2 style="margin-bottom: 0.5rem;">Review Interview Questions</h2>
+          <p style="font-size: 0.875rem; color: var(--muted-foreground); margin-bottom: 1.5rem;">Edit the generated questions below as needed, then confirm to finalize scheduling.</p>
+          
+          <div id="questions-container" class="form-stack">
+            <!-- Textareas will be dynamically injected here -->
+          </div>
+
+          <button type="button" id="confirm-btn" class="submit-btn">
+            Confirm Questions & Schedule Interview
+          </button>
+        </div>
+
+        <!-- Global Result Banner -->
+        <div id="result" class="result" style="display:none;">
+          <p id="result-title" class="result-title"></p>
+          <pre id="result-body"></pre>
+        </div>
+
+      </div>
+    </section>
+  </div>
+  <script>
+    const BACKEND = window.location.origin;
+    const positionChips = document.getElementById('position-chips');
+    const submitBtn = document.getElementById('submit-btn');
+    const btnText = document.getElementById('btn-text');
+    const btnIcon = document.getElementById('btn-icon');
+    const resultBox = document.getElementById('result');
+    const resultTitle = document.getElementById('result-title');
+    const resultBody = document.getElementById('result-body');
+    const form = document.getElementById('schedule-form');
+    
+    // Step 2 specific elements
+    const reviewSection = document.getElementById('review-section');
+    const questionsContainer = document.getElementById('questions-container');
+    const confirmBtn = document.getElementById('confirm-btn');
+    let currentInterviewId = null;
+    
+    let selectedPosition = '';
+
+    const positions = [
+        "python-developer",
+        "frontend-developer",
+        "backend-developer",
+        "full-stack-developer",
+        "data-scientist",
+        "machine-learning-engineer"
+    ];
+
+    function escapeHtml(str) {
+      return str.replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+    }
+
+    function setPositionState(state) {
+      if (state === 'loading') {
+        positionChips.innerHTML = '<span class="status-pill">Loading positions…</span>';
+        return;
+      }
+      if (state === 'error') {
+        positionChips.innerHTML = '<span class="status-pill">Could not load positions — try again later.</span>';
+        return;
+      }
+      if (state === 'empty') {
+        positionChips.innerHTML = '<span class="status-pill">No positions available yet.</span>';
+        return;
+      }
+      positionChips.innerHTML = positions.map(p =>
+        `<button type="button" class="chip ${p === selectedPosition ? 'active' : ''}" data-position="${escapeHtml(p)}">${escapeHtml(p)}</button>`
+      ).join('');
+
+      positionChips.querySelectorAll('.chip').forEach(btn => {
+        btn.addEventListener('click', () => {
+          selectedPosition = btn.dataset.position;
+          positionChips.querySelectorAll('.chip').forEach(b => b.classList.toggle('active', b === btn));
+          if (resultBox.classList.contains('error')) resultBox.style.display = 'none';
+        });
+      });
+    }
+
+    function loadPositions() {
+      if (!positions.length) {
+          setPositionState('empty');
+          return;
+      }
+      setPositionState('ready');
+    }
+    
+    function setSending(sending) {
+      submitBtn.disabled = sending;
+      if (sending) {
+        btnIcon.innerHTML = '<span class="spinner" aria-hidden="true"></span>';
+        btnText.textContent = 'Generating…';
+      } else {
+        btnIcon.innerHTML = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="4" rx="2" ry="2"/><line x1="16" x2="16" y1="2" y2="6"/><line x1="8" x2="8" y1="2" y2="6"/><line x1="3" x2="21" y1="10" y2="10"/><path d="m9 16 2 2 4-4"/></svg>`;
+        btnText.textContent = 'Generate Questions';
+      }
+    }
+
+    function showResult(kind, body, title) {
+      resultBox.style.display = 'block';
+      resultBox.className = 'result ' + kind;
+      resultTitle.textContent = title || (kind === 'success' ? 'Success' : 'Something went wrong');
+      resultBody.textContent = body;
+    }
+
+    function getApiErrorMessage(data, status) {
+      if (status === 409) {
+        return {
+          title: 'Interview already scheduled',
+          message: 'An interview is already scheduled for this email. Please check your email for the invitation link.'
+        };
+      }
+
+      const detail = data?.detail;
+      if (typeof detail === 'string') {
+        return { title: 'Unable to schedule interview', message: detail };
+      }
+
+      if (Array.isArray(detail)) {
+        const messages = detail
+          .map(error => error?.msg)
+          .filter(message => typeof message === 'string');
+        if (messages.length) {
+          return { title: 'Please check your information', message: messages.join(' ') };
+        }
+      }
+
+      if (typeof data?.message === 'string') {
+        return { title: 'Unable to schedule interview', message: data.message };
+      }
+
+      return {
+        title: 'Unable to schedule interview',
+        message: 'We could not complete your request. Please try again.'
+      };
+    }
+
+    // Step 1: Submit Details & Request Generation
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const name = document.getElementById('name').value.trim();
+      const email = document.getElementById('email').value.trim();
+      const language = document.getElementById('language').value;
+      const cvInput = document.getElementById('cv');
+      const cvFile = cvInput.files[0];
+
+      if (!selectedPosition) {
+        showResult('error', 'Please choose a position before scheduling.');
+        return;
+      }
+
+      if (!language) {
+        showResult('error', 'Please choose an interview language before scheduling.');
+        return;
+      }
+
+      // Pre-validation for the CV File
+      if (cvFile) {
+        if (cvFile.type !== 'application/pdf' && !cvFile.name.toLowerCase().endsWith('.pdf')) {
+           showResult('error', 'CV must be a PDF file.');
+           return;
+        }
+        if (cvFile.size > 10 * 1024 * 1024) {
+           showResult('error', 'CV file size must be less than 10MB.');
+           return;
+        }
+      }
+
+      setSending(true);
+      resultBox.style.display = 'none';
+
+      // Send as multipart/form-data
+      const formData = new FormData();
+      formData.append('name', name);
+      formData.append('email', email);
+      formData.append('position', selectedPosition);
+      formData.append('language', language);
+      if (cvFile) {
+          formData.append('cv', cvFile);
+      }
+
+      try {
+        const res = await fetch(`${BACKEND}/interview/start`, {
+          method: 'POST',
+          body: formData 
+          // Note: When passing FormData, fetch automatically sets Content-Type to multipart/form-data with boundaries
+        });
+        
+        const data = await res.json().catch(() => null);
+
+        if (res.ok) {
+          if (
+            !data ||
+            !Number.isInteger(data.interview_id) ||
+            !Array.isArray(data.questions) ||
+            data.questions.length === 0 ||
+            !data.questions.every(question => typeof question === 'string')
+          ) {
+            showResult('error', 'The server returned an invalid response. Please try again later.');
+            return;
+          }
+
+          currentInterviewId = data.interview_id;
+          
+          // Switch Views
+          document.getElementById('card-header').style.display = 'none';
+          form.style.display = 'none';
+          reviewSection.style.display = 'block';
+
+          // Inject textareas for editing
+          questionsContainer.innerHTML = '';
+          data.questions.forEach((q, index) => {
+              const div = document.createElement('div');
+              div.className = 'form-group';
+              div.style.marginTop = '0.5rem';
+              div.innerHTML = `
+                  <label>Question ${index + 1}</label>
+                  <textarea class="question-input" rows="3" required>${escapeHtml(q)}</textarea>
+              `;
+              questionsContainer.appendChild(div);
+          });
+        } else {
+          const error = getApiErrorMessage(data, res.status);
+          showResult('error', error.message, error.title);
+        }
+      } catch (err) {
+        showResult('error', 'Unable to connect to the server. Please try again.');
+      } finally {
+        setSending(false);
+      }
+    });
+
+    // Step 2: Confirm Questions
+    confirmBtn.addEventListener('click', async () => {
+        const inputs = document.querySelectorAll('.question-input');
+        const questions = [];
+        
+        // Loop and check for blanks
+        for (let input of inputs) {
+            const text = input.value.trim();
+            if (!text) {
+                showResult('error', 'Validation Error: No question can be left blank.');
+                return; 
+            }
+            questions.push({ text: text });
+        }
+
+        // Lock button during request
+        confirmBtn.disabled = true;
+        confirmBtn.textContent = 'Confirming Questions...';
+        resultBox.style.display = 'none';
+
+        try {
+            const res = await fetch(`${BACKEND}/interview/${currentInterviewId}/confirm-questions`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ questions })
+            });
+
+            if (res.ok) {
+                confirmBtn.textContent = 'Questions Confirmed';
+                inputs.forEach(input => input.disabled = true);
+                showResult('success', 'Interview fully scheduled and questions confirmed! Candidate has been emailed.');
+            } else {
+                const data = await res.json().catch(() => null);
+                const error = getApiErrorMessage(data, res.status);
+                showResult('error', error.message, error.title);
+                
+                // Re-enable button so admin can fix and retry
+                confirmBtn.disabled = false;
+                confirmBtn.textContent = 'Confirm Questions & Schedule Interview';
+            }
+        } catch (err) {
+            showResult('error', 'Unable to connect to the server. Please try again.');
+            confirmBtn.disabled = false;
+            confirmBtn.textContent = 'Confirm Questions & Schedule Interview';
+        }
+    });
+
+    loadPositions();
+  </script>
+</body>
+</html>
